@@ -6,12 +6,30 @@ This repository provides Aspire hosting extensions that add a local resource com
 
 Choose the package for the resource type in your AppHost:
 
-| Resource | NuGet package | Install |
-| --- | --- | --- |
+| Resource            | NuGet package                                                                                                                       | Install                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | SQL Server database | [`flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac`](https://www.nuget.org/packages/flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac) | `dotnet add package flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac` |
-| Azure SQL database | [`flcdrg.Aspire.Hosting.Azure.Sql.Commands.Bacpac`](https://www.nuget.org/packages/flcdrg.Aspire.Hosting.Azure.Sql.Commands.Bacpac) | `dotnet add package flcdrg.Aspire.Hosting.Azure.Sql.Commands.Bacpac` |
+| Azure SQL database  | [`flcdrg.Aspire.Hosting.Azure.Sql.Commands.Bacpac`](https://www.nuget.org/packages/flcdrg.Aspire.Hosting.Azure.Sql.Commands.Bacpac) | `dotnet add package flcdrg.Aspire.Hosting.Azure.Sql.Commands.Bacpac` |
 
 They are separate because `Aspire.Hosting.Azure.Sql` brings substantial Azure hosting/provisioning dependencies. Use the SQL Server package alone if you do not need Azure SQL; the Azure SQL package depends on the shared SQL Server command implementation and includes the Azure SQL integration and Entra authentication support.
+
+## Example
+
+Select the command from the database resource's context menu
+
+![Aspire dashboard showing database context menu](artwork/aspire-dashboard-resource-context-menu.png)
+
+Confirm that you wish to proceed
+
+![Confirmation prompt](artwork/confirmation-prompt.png)
+
+Enter the path to the bacpac file you want to use, and whether to disable dependent resources while the restore takes place.
+
+![Dialog allowing path to bacpac to be entered](artwork/restore-bacpac-dialog.png)
+
+When the restore completes, a notification will be shown in the dashboard.
+
+![Notification succeeded](artwork/aspire-dashboard-notification-succeeded.png)
 
 ## Usage
 
@@ -62,15 +80,15 @@ The Azure package also works with `.RunAsContainer()` as shown above; the provis
 
 Both overloads accept `string? bacpacPath = null` and an optional configuration callback (`Action<BacpacRestoreOptions>` for SQL Server; `Action<AzureBacpacRestoreOptions>` for Azure SQL). The command options and defaults are:
 
-| Option | Default | Purpose |
-| --- | --- | --- |
-| `CommandName` | `restore-bacpac` | CLI/dashboard command identifier |
-| `DisplayName` | `Restore .bacpac` | Dashboard label |
-| `Description` | `Replace this database with the contents of a bacpac file.` | Command description |
-| `IconName` | `ArrowUpload` | Dashboard icon |
-| `StopDependentResourcesByDefault` | `true` | Initial value for the stop-dependents argument |
-| `ConfirmationMessage` | `This will replace the database and all its data. Continue?` | Destructive-command confirmation |
-| `CommandTimeout` | `null` | Optional overall timeout for stopping and restoring |
+| Option                            | Default                                                      | Purpose                                             |
+| --------------------------------- | ------------------------------------------------------------ | --------------------------------------------------- |
+| `CommandName`                     | `restore-bacpac`                                             | CLI/dashboard command identifier                    |
+| `DisplayName`                     | `Restore .bacpac`                                            | Dashboard label                                     |
+| `Description`                     | `Replace this database with the contents of a bacpac file.`  | Command description                                 |
+| `IconName`                        | `ArrowUpload`                                                | Dashboard icon                                      |
+| `StopDependentResourcesByDefault` | `true`                                                       | Initial value for the stop-dependents argument      |
+| `ConfirmationMessage`             | `This will replace the database and all its data. Continue?` | Destructive-command confirmation                    |
+| `CommandTimeout`                  | `null`                                                       | Optional overall timeout for stopping and restoring |
 
 The Azure callback uses `AzureBacpacRestoreOptions`, which exposes the same options plus nullable `DatabaseSpecification` (`DacAzureDatabaseSpecification`).
 
