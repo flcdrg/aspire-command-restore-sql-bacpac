@@ -1,5 +1,5 @@
 name: Dependabot auto-merge
-on: pull_request_target
+on: pull_request
 
 permissions:
   pull-requests: write
@@ -8,7 +8,7 @@ permissions:
 jobs:
   dependabot:
     runs-on: ubuntu-latest
-    if: ${{ github.actor == 'dependabot[bot]' }}
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'flcdrg/aspire-command-restore-sql-bacpac'
     steps:
       - name: Dependabot metadata
         id: metadata
@@ -16,8 +16,17 @@ jobs:
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
       - name: Enable auto-merge for Dependabot PRs
-        if: ${{steps.metadata.outputs.update-type == 'version-update:semver-patch' || steps.metadata.outputs.update-type == 'version-update:semver-minor'}}
+        if: ${{
+          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+          contains(steps.metadata.outputs.dependency-names, 'actions/checkout') ||
+          contains(steps.metadata.outputs.dependency-names, 'actions/upload-artifact') ||
+          contains(steps.metadata.outputs.dependency-names, 'actions/download-artifact') ||
+          contains(steps.metadata.outputs.dependency-names, 'actions/setup-node') ||
+          contains(steps.metadata.outputs.dependency-names, 'pnpm/action-setup') ||
+          contains(steps.metadata.outputs.dependency-names, 'github/codeql-action')
+          }}
         run: gh pr merge --auto --merge "$PR_URL"
         env:
           PR_URL: ${{github.event.pull_request.html_url}}
-          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
