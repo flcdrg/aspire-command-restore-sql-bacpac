@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/BacpacSample.ApiService/BacpacSample.ApiService.csproj" />
+    <Project Path="samples/BacpacSample.AppHost/BacpacSample.AppHost.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/flcdrg.Aspire.Hosting.Azure.Sql.Commands.Bacpac/flcdrg.Aspire.Hosting.Azure.Sql.Commands.Bacpac.csproj" />
+    <Project Path="src/flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac/flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac.Tests/flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac.Tests.csproj" />
+  </Folder>
+</Solution>

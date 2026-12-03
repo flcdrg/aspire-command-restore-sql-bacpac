@@ -1,0 +1,83 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+    outputs:
+      GitBuildVersionSimple: ${{ steps.version.outputs.GitBuildVersionSimple }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Cache dependencies
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: ${{ runner.os }}-dotnet-${{ hashFiles('global.json', '**/*.csproj', '**/Directory.Build.props', '**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-dotnet-
+      - name: Restore
+        run: dotnet restore
+      - name: Build
+        run: dotnet build --no-restore -c Release
+      - name: Get version
+        id: version
+        run: |
+          test -n "$GitBuildVersionSimple"
+          echo "GitBuildVersionSimple=$GitBuildVersionSimple" >> "$GITHUB_OUTPUT"
+      - name: Test
+        run: dotnet test --no-build -c Release
+      - name: Pack
+        run: dotnet pack --no-build -c Release
+      - name: Upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: nupkg
+          path: |
+            artifacts/packages/*.nupkg
+            artifacts/packages/*.snupkg
+          if-no-files-found: error
+
+  update_release_draft:
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: release-drafter/release-drafter@v7
+        id: create_release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          version: ${{ needs.build.outputs.GitBuildVersionSimple }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: nupkg
+          path: artifacts/packages
+      - name: Upload assets
+        uses: xresloader/upload-to-github-release@v1
+        with:
+          file: 'artifacts/packages/*.nupkg;artifacts/packages/*.snupkg'
+          delete_file: '*.nupkg;*.snupkg'
+          overwrite: true
+          release_id: ${{ steps.create_release.outputs.id }}

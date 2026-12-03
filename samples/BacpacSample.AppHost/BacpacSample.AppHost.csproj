@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>f788261b-2de6-492a-a346-4c7e93b22e5a</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.SqlServer" />
+    <PackageReference Include="Aspire.Hosting.Azure.Sql" />
+    <ProjectReference Include="../BacpacSample.ApiService/BacpacSample.ApiService.csproj" />
+    <ProjectReference Include="../../src/flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac/flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac.csproj" IsAspireProjectResource="false" />
+    <ProjectReference Include="../../src/flcdrg.Aspire.Hosting.Azure.Sql.Commands.Bacpac/flcdrg.Aspire.Hosting.Azure.Sql.Commands.Bacpac.csproj" IsAspireProjectResource="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>flcdrg.Aspire.Hosting.Azure.Sql.Commands.Bacpac</PackageId>
+    <Description>Aspire Azure SQL commands for restoring databases from bacpac files.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Azure.Sql" />
+    <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" />
+    <ProjectReference Include="../flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac/flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac.csproj" />
+    <InternalsVisibleTo Include="flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac.Tests" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>
