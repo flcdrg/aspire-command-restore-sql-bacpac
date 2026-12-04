@@ -1,0 +1,24 @@
+name: Slopwatch
+
+on:
+  pull_request:
+
+jobs:
+  slopwatch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Run Slopwatch
+        run: dnx Slopwatch.Cmd analyze -d . --fail-on error
