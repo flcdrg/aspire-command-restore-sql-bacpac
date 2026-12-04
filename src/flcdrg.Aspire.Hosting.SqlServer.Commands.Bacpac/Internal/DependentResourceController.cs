@@ -20,7 +20,7 @@ internal static class DependentResourceController
 
         try
         {
-            var currentInstances = await GetCurrentInstancesAsync(notifications).ConfigureAwait(false);
+            var currentInstances = await GetCurrentInstancesAsync(notifications, logger).ConfigureAwait(false);
             foreach (var resource in resources.Distinct<IResource>(ReferenceEqualityComparer.Instance))
             {
                 foreach (var id in currentInstances.Where(instance => ReferenceEquals(instance.Resource, resource)).Select(instance => instance.ResourceId).Distinct(StringComparer.Ordinal))
@@ -75,7 +75,7 @@ internal static class DependentResourceController
         }
     }
 
-    private static async Task<IReadOnlyList<ResourceEvent>> GetCurrentInstancesAsync(ResourceNotificationService notifications)
+    private static async Task<IReadOnlyList<ResourceEvent>> GetCurrentInstancesAsync(ResourceNotificationService notifications, ILogger logger)
     {
         // Aspire 17 WatchAsync yields its current snapshots synchronously before waiting for updates.
         using var cancellation = new CancellationTokenSource();
@@ -93,6 +93,7 @@ internal static class DependentResourceController
                 }
                 catch (OperationCanceledException)
                 {
+                    logger.LogTrace("Operation canceled while fetching current instances.");
                 }
                 break;
             }
