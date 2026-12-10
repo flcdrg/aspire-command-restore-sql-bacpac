@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.SqlServer" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
     <PackageReference Include="Microsoft.SqlServer.DacFx" />
     <InternalsVisibleTo Include="flcdrg.Aspire.Hosting.Azure.Sql.Commands.Bacpac" />
     <InternalsVisibleTo Include="flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac.Tests" />
