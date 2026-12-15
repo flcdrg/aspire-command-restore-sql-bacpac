@@ -12,3 +12,6 @@ updates:
       sqlclient:
         patterns:
           - "Microsoft.Data.SqlClient*"
+      aspire:
+        patterns:
+          - "Aspire.*"
