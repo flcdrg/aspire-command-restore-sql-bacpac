@@ -102,6 +102,8 @@ public sealed class BacpacRestoreCommandHandler
             {
                 return CommandResults.Failure($"Bacpac file not found: {path}");
             }
+            var master = RestoreHelpers.MasterConnectionString(await _connectionStringProvider(ct));
+            using var package = BacPackage.Load(path);
             var stop = context.Arguments.GetString("stop-dependents");
             if (stop is null ? _options.StopDependentResourcesByDefault : bool.Parse(stop))
             {
@@ -109,7 +111,6 @@ public sealed class BacpacRestoreCommandHandler
                 var dependents = DependentResourceFinder.FindDependents(model, _database, _server, _additionalDatabaseAliases, _additionalServerAliases);
                 stopped = await DependentResourceController.StopAsync(context.Services, dependents, context.Logger, ct);
             }
-            var master = RestoreHelpers.MasterConnectionString(await _connectionStringProvider(ct));
             var identifier = RestoreHelpers.QuoteIdentifier(_databaseName);
             await using (var connection = new SqlConnection(master))
             {
@@ -130,7 +131,6 @@ public sealed class BacpacRestoreCommandHandler
             dac.ProgressChanged += (_, e) => context.Logger.LogInformation("DacFx {Status}: {Message}", e.Status, e.Message);
             await Task.Run(() =>
             {
-                using var package = BacPackage.Load(path);
                 dac.ImportBacpac(package, _databaseName, _importOptions ?? new DacImportOptions(), ct);
             }, ct);
             return CommandResults.Success();

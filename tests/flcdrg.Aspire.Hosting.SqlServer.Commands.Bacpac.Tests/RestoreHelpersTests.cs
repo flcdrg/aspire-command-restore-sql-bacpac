@@ -16,12 +16,16 @@ public class RestoreHelpersTests
     [Theory]
     [InlineData("Server=localhost;Database=products;User ID=sa;Password=secret;TrustServerCertificate=True")]
     [InlineData("Server=example;Integrated Security=True")]
-    public void MasterConnectionStringChangesOnlyDatabase(string input)
+    public void MasterConnectionStringChangesDatabaseAndDisablesPooling(string input)
     {
         var original = new SqlConnectionStringBuilder(input);
         var actual = new SqlConnectionStringBuilder(RestoreHelpers.MasterConnectionString(input));
         Assert.Equal("master", actual.InitialCatalog);
-        original.InitialCatalog = "master";
-        Assert.Equal(original.ConnectionString, actual.ConnectionString);
+        Assert.False(actual.Pooling);
+        Assert.Equal(original.DataSource, actual.DataSource);
+        Assert.Equal(original.UserID, actual.UserID);
+        Assert.Equal(original.Password, actual.Password);
+        Assert.Equal(original.IntegratedSecurity, actual.IntegratedSecurity);
+        Assert.Equal(original.TrustServerCertificate, actual.TrustServerCertificate);
     }
 }

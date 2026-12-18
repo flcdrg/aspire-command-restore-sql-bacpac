@@ -87,6 +87,20 @@ public sealed class AzureSqlRestoreCommandTests
     }
 
     [Fact]
+    public void ResolveTargets_AzureSqlContainerUsesAzureDropSemantics()
+    {
+        var builder = DistributedApplication.CreateBuilder();
+        var server = builder.AddAzureSqlServer("sql")
+            .RunAsContainer(container => container.WithImage("mssql/azure-sql-db-server", "latest"));
+        var database = server.AddDatabase("db");
+
+        var targets = AzureSqlBacpacRestoreCommandExtensions.ResolveTargets(database);
+
+        Assert.True(targets.IsAzureSql);
+        Assert.False(targets.IsProvisionedAzureSql);
+    }
+
+    [Fact]
     public void WithRestoreBacpacCommand_Provisioned_AddsCommandToAzureDatabase()
     {
         var builder = DistributedApplication.CreateBuilder();
