@@ -7,5 +7,9 @@ internal static class RestoreHelpers
     public static string QuoteIdentifier(string name) => $"[{name.Replace("]", "]]", StringComparison.Ordinal)}]";
 
     public static string MasterConnectionString(string connectionString) =>
-        new SqlConnectionStringBuilder(connectionString) { InitialCatalog = "master" }.ConnectionString;
+        new SqlConnectionStringBuilder(connectionString)
+        {
+            InitialCatalog = "master",
+            Pooling = false
+        }.ConnectionString;
 }

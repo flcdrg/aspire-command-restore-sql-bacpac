@@ -33,32 +33,48 @@ public static class AzureSqlBacpacRestoreCommandExtensions
     {
         var azureDatabase = builder.Resource;
         var azureServer = azureDatabase.Parent;
+
         if (!azureDatabase.IsContainer)
         {
             return new RestoreTargets(azureDatabase, azureServer, true,
                 async ct => await azureServer.ConnectionStringExpression.GetValueAsync(ct)
                     ?? throw new InvalidOperationException("Azure SQL Server connection string is unavailable."),
-                Array.Empty<IResource>(), Array.Empty<IResource>());
+                Array.Empty<IResource>(), Array.Empty<IResource>(), true);
         }
 
         var innerDatabase = FindInnerResource<SqlServerDatabaseResource>(builder, azureDatabase.Name);
         var innerServer = FindInnerResource<SqlServerServerResource>(builder, azureServer.Name);
-        return new RestoreTargets(azureDatabase, azureServer, false,
+        var usesAzureSqlContainer = UsesAzureSqlContainer(innerServer);
+        return new RestoreTargets(azureDatabase, azureServer, usesAzureSqlContainer,
             async ct => await innerServer.ConnectionStringExpression.GetValueAsync(ct)
                 ?? throw new InvalidOperationException("SQL Server connection string is unavailable."),
-            [innerDatabase], [innerServer]);
+            [innerDatabase], [innerServer], false);
     }
 
     private static BacpacRestoreCommandHandler CreateHandler(IResourceBuilder<AzureSqlDatabaseResource> builder,
         AzureBacpacRestoreOptions options, string appHostDirectory, string? bacpacPath)
     {
         var targets = ResolveTargets(builder);
-        var importOptions = targets.IsAzureSql && options.DatabaseSpecification is not null
+        var importOptions = targets.IsProvisionedAzureSql && options.DatabaseSpecification is not null
             ? new DacImportOptions { DatabaseSpecification = options.DatabaseSpecification }
             : null;
         return new BacpacRestoreCommandHandler(targets.Database, targets.Server, targets.ConnectionStringProvider,
             builder.Resource.DatabaseName, targets.IsAzureSql, options.CommandOptions, appHostDirectory, bacpacPath,
             importOptions, targets.AdditionalDatabaseAliases, targets.AdditionalServerAliases);
+    }
+
+    private static bool UsesAzureSqlContainer(IResource server)
+    {
+        var image = server.Annotations.OfType<ContainerImageAnnotation>().FirstOrDefault();
+        if (image is null)
+        {
+            return false;
+        }
+
+        var fullName = string.IsNullOrWhiteSpace(image.Registry)
+            ? image.Image
+            : $"{image.Registry}/{image.Image}";
+        return fullName.Contains("azure-sql", StringComparison.OrdinalIgnoreCase);
     }
 
     private static TResource FindInnerResource<TResource>(IResourceBuilder<AzureSqlDatabaseResource> builder, string name)
@@ -69,5 +85,6 @@ public static class AzureSqlBacpacRestoreCommandExtensions
 
     internal sealed record RestoreTargets(IResource Database, IResource Server, bool IsAzureSql,
         Func<CancellationToken, Task<string>> ConnectionStringProvider,
-        IReadOnlyCollection<IResource> AdditionalDatabaseAliases, IReadOnlyCollection<IResource> AdditionalServerAliases);
+        IReadOnlyCollection<IResource> AdditionalDatabaseAliases, IReadOnlyCollection<IResource> AdditionalServerAliases,
+        bool IsProvisionedAzureSql);
 }
