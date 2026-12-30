@@ -111,7 +111,7 @@ The CLI options after `--` are command arguments. `--bacpac-path` is relative to
 
 The command validates the bacpac path, connects to `master`, drops the target database, then imports the bacpac with DacFx (`DacServices.ImportBacpac`) in the AppHost process. For SQL Server it switches the database to single-user mode and rolls back active connections before dropping it; Azure SQL uses `DROP DATABASE IF EXISTS`.
 
-When `stop-dependents` is true, the command finds resources whose Aspire dependency annotations refer to the database or its server (including `.WaitFor(...)` and `.WithReference(...)` relationships). Sibling databases are excluded. Running dependents successfully stopped by the command are restarted afterward, including when restore fails. The default is to stop dependents; set `StopDependentResourcesByDefault = false` or pass `--stop-dependents false` to opt out.
+When `stop-dependents` is true, the command finds resources whose Aspire dependency annotations refer to the database or its server (including `.WaitFor(...)` and `.WithReference(...)` relationships). Sibling databases are excluded. Running dependents successfully stopped by the command are restarted afterwards, including when restore fails. The default is to stop dependents; set `StopDependentResourcesByDefault = false` or pass `--stop-dependents false` to opt out.
 
 > **Warning:** Restore is destructive: the existing database and all its data are dropped before import. Back up anything you need. If the SQL Server container uses persistent storage/lifetime settings, the restored database data remains in that persistent container after the AppHost stops.
 
@@ -128,7 +128,7 @@ aspire wait azure-api --non-interactive --apphost samples/BacpacSample.AppHost/B
 aspire describe --non-interactive --apphost samples/BacpacSample.AppHost/BacpacSample.AppHost.csproj
 ```
 
-Open each API's displayed HTTP URL at `/products`. Before restoring, the endpoint reports that the products table is missing. Run **Restore .bacpac** in the dashboard, or use the CLI command above and replace `productsdb` with `azureproductsdb` to restore the Azure SQL container database. Afterward, `/products` returns the five products from the sample bacpac. The sample containers are ephemeral, so stopping the AppHost removes their database data.
+Open each API's displayed HTTP URL at `/products`. Before restoring, the endpoint reports that the products table is missing. Run **Restore .bacpac** in the dashboard, or use the CLI command above and replace `productsdb` with `azureproductsdb` to restore the Azure SQL container database. Afterwards, `/products` returns the five products from the sample bacpac. The sample containers are ephemeral, so stopping the AppHost removes their database data.
 
 Stop the sample when finished:
 
@@ -153,7 +153,15 @@ Packages are written to `artifacts/packages/`.
 
 ## Versioning and releases
 
-Release Drafter derives package versions from merged pull request titles since the latest published release. Breaking PR titles increment the major version, `feat` titles increment the minor version, and all other recognized titles increment the patch version. Merging to `main` runs the build, resolves the next version, packs the NuGet packages, and updates a draft GitHub release with the `.nupkg` and `.snupkg` artifacts attached.
+Release Drafter derives package versions from merged pull request titles and labels since the latest published release:
+
+- A breaking conventional title (for example, `feat!:`) selects a major increment.
+- A `feat` title or `feature` or `enhancement` label selects a minor increment.
+- A `fix`, `chore`, `docs`, `refactor`, `perf`, `test`, `ci`, `build`, or `style` title, or a `fix`, `bugfix`, `bug`, or `chore` label selects a patch increment.
+
+The highest matching increment wins, including when a title and label select different increments. Unmatched changes fall back to a patch increment, but the PR check requires a title or label matching a configured non-fallback rule.
+
+Merging to `main` runs the build, resolves the next version, packs the NuGet packages, and updates a draft GitHub release with the `.nupkg` and `.snupkg` artifacts attached.
 
 Publishing that GitHub release triggers [`.github/workflows/publish.yml`](.github/workflows/publish.yml), which verifies the package IDs, versions, and source commits before publishing to NuGet.org using NuGet trusted publishing.
 

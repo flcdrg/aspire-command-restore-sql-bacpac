@@ -1,0 +1,23 @@
+{
+    "version": "0.2",
+    "language": "en-AU",
+    "ignorePaths": [],
+    "dictionaryDefinitions": [],
+    "dictionaries": [],
+    "words": [
+        "analyzers",
+        "apphost",
+        "bacpac",
+        "bacpacs",
+        "flcdrg",
+        "slnx",
+        "snupkg"
+    ],
+    "ignoreWords": [
+        "azureproductsdb",
+        "azuresql",
+        "dbmanager",
+        "productsdb"
+    ],
+    "import": []
+}

@@ -35,6 +35,7 @@ categories:
             - 'ci'
             - 'build'
             - 'style'
+            - 'dependencies'
   - type: 'version-resolver'
     semver-increment: major
     when:
