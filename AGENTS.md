@@ -75,3 +75,9 @@ For Azure SQL, `ResolveTargets` distinguishes provisioned Azure SQL from `RunAsC
 - Aspire application models are commonly constructed with `DistributedApplication.CreateBuilder()`, and commands are inspected through `ResourceCommandAnnotation`.
 - For Azure container tests, build the distributed application before resolving resources because Azure SQL container resources and inner SQL Server resources are represented separately.
 - Preserve coverage for destructive behavior, sibling-database exclusion, cancellation/timeout compensation, and restart-after-failure when changing restore or dependent-resource code.
+
+## Versioning and release behavior
+
+- Release Drafter in `.github/release-drafter.yml` derives the release and package version from merged PR titles: a breaking `!` increments major, `feat` increments minor, and all other or unrecognized titles increment patch. The highest increment among PRs since the latest published release wins; with no PRs, the fallback is patch. Labels, PR bodies, and direct commit messages do not drive version selection.
+- On `main`, `.github/workflows/build.yml` resolves the version without updating the draft, then builds, tests, and packs that commit. After success it checks the draft and replaces its package and symbol assets. Wait for this workflow to finish before publishing the GitHub release manually.
+- `.github/workflows/publish.yml` publishes the attached assets to NuGet.org after checking package ID, version, and source commit against the release tag. Do not rebuild during publication.
