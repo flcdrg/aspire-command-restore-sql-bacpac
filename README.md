@@ -153,7 +153,9 @@ Packages are written to `artifacts/packages/`.
 
 ## Versioning and releases
 
-[Nerdbank.GitVersioning](https://github.com/dotnet/Nerdbank.GitVersioning) derives versions from Git metadata and `version.json` (base version `0.1`; `main` is configured as the public-release branch). Merging to `main` runs the build, packs the NuGet packages, and updates a draft GitHub release through Release Drafter with the `.nupkg` and `.snupkg` artifacts attached. Publishing that GitHub release triggers `.github/workflows/publish.yml`, which publishes packages to GitHub Packages and nuget.org using NuGet trusted publishing.
+Release Drafter derives package versions from merged pull request titles since the latest published release. Breaking PR titles increment the major version, `feat` titles increment the minor version, and all other recognized titles increment the patch version. Merging to `main` runs the build, resolves the next version, packs the NuGet packages, and updates a draft GitHub release with the `.nupkg` and `.snupkg` artifacts attached.
+
+Publishing that GitHub release triggers [`.github/workflows/publish.yml`](.github/workflows/publish.yml), which verifies the package IDs, versions, and source commits before publishing to NuGet.org using NuGet trusted publishing.
 
 Release setup requires:
 

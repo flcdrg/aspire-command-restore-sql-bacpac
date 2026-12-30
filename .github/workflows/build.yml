@@ -7,20 +7,59 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: build-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     env:
       NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
     outputs:
-      GitBuildVersionSimple: ${{ steps.version.outputs.GitBuildVersionSimple }}
+      version: ${{ steps.version.outputs.version }}
+      baseline: ${{ steps.baseline.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           persist-credentials: false
+      - name: Record the published release before resolving
+        if: github.ref == 'refs/heads/main'
+        id: baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: release-drafter/release-drafter@v8
+        if: github.ref == 'refs/heads/main'
+        id: resolve
+        with:
+          config-name: file:.github/release-drafter.yml
+          commitish: ${{ github.sha }}
+          dry-run: true
+      - name: Select build version
+        id: version
+        env:
+          RESOLVED_VERSION: ${{ steps.resolve.outputs.resolved_version }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            if [[ ! "$RESOLVED_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              echo "::error::Expected a stable version from Release Drafter"
+              exit 1
+            fi
+            version=$RESOLVED_VERSION
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            version="0.0.0-pr.$PR_NUMBER.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          else
+            version=0.0.0-local
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v6
         with:
@@ -33,18 +72,25 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-dotnet-
       - name: Restore
-        run: dotnet restore
+        run: dotnet restore -p:Version="$VERSION"
       - name: Build
-        run: dotnet build --no-restore -c Release
-      - name: Get version
-        id: version
-        run: |
-          test -n "$GitBuildVersionSimple"
-          echo "GitBuildVersionSimple=$GitBuildVersionSimple" >> "$GITHUB_OUTPUT"
+        run: dotnet build --no-restore -c Release -p:Version="$VERSION"
       - name: Test
-        run: dotnet test --no-build -c Release
-      - name: Pack
-        run: dotnet pack --no-build -c Release
+        run: dotnet test --no-build -c Release -p:Version="$VERSION"
+      - name: Pack and check release assets
+        run: |
+          dotnet pack --no-build -c Release -p:Version="$VERSION"
+          packageIds=(
+            "flcdrg.Aspire.Hosting.Azure.Sql.Commands.Bacpac"
+            "flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac"
+          )
+          for packageId in "${packageIds[@]}"; do
+            package="artifacts/packages/$packageId.$VERSION"
+            if [[ ! -f "$package.nupkg" || ! -f "$package.snupkg" ]]; then
+              echo "::error::Expected both package and symbols for $package"
+              exit 1
+            fi
+          done
       - name: Upload packages
         uses: actions/upload-artifact@v7
         with:
@@ -53,6 +99,7 @@ jobs:
             artifacts/packages/*.nupkg
             artifacts/packages/*.snupkg
           if-no-files-found: error
+          retention-days: 3
 
   update_release_draft:
     runs-on: ubuntu-latest
@@ -60,24 +107,48 @@ jobs:
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: write
+      pull-requests: read
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: release-drafter/release-drafter@v7
-        id: create_release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          version: ${{ needs.build.outputs.GitBuildVersionSimple }}
       - uses: actions/download-artifact@v8
         with:
           name: nupkg
           path: artifacts/packages
-      - name: Upload assets
-        uses: xresloader/upload-to-github-release@v1
+      - name: Reject stale builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE: ${{ needs.build.outputs.baseline }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [[ "$head" != "$GITHUB_SHA" || "$latest" != "$BASELINE" ]]; then
+            echo "::error::main or the published release changed during the build. Run again on main."
+            exit 1
+          fi
+      - uses: release-drafter/release-drafter@v8
+        id: release
         with:
-          file: 'artifacts/packages/*.nupkg;artifacts/packages/*.snupkg'
-          delete_file: '*.nupkg;*.snupkg'
+          config-name: file:.github/release-drafter.yml
+          commitish: ${{ github.sha }}
+          version: ${{ needs.build.outputs.version }}
+      - name: Verify draft before replacing packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.release.outputs.id }}
+        run: |
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID")
+          if ! jq -e --arg tag "v$VERSION" --arg sha "$GITHUB_SHA" \
+              '.draft and .tag_name == $tag and .target_commitish == $sha' <<< "$release"; then
+            echo "::error::Expected a draft for v$VERSION targeting $GITHUB_SHA"
+            exit 1
+          fi
+      - uses: xresloader/upload-to-github-release@v1
+        with:
+          file: "artifacts/packages/*.nupkg;artifacts/packages/*.snupkg"
+          delete_file: "*.nupkg;*.snupkg"
           overwrite: true
-          release_id: ${{ steps.create_release.outputs.id }}
+          release_id: ${{ steps.release.outputs.id }}
