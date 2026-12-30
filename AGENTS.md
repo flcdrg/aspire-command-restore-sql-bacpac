@@ -46,7 +46,7 @@ The solution contains two NuGet integrations and a shared implementation:
 
 - `src/flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac/` is the SQL Server package. It owns the public `WithRestoreBacpacCommand(...)` extension, command options, and the shared restore/dependent-resource implementation.
 - `src/flcdrg.Aspire.Hosting.Azure.Sql.Commands.Bacpac/` adds Azure SQL support while reusing `BacpacRestoreCommandHandler` from the SQL Server package. This package is separate because Azure hosting dependencies are substantially heavier.
-- `tests/flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac.Tests/` tests registration, path resolution, Azure/container target resolution, dependent-resource discovery, and stop/restart behavior.
+- `tests/flcdrg.Aspire.Hosting.SqlServer.Commands.Bacpac.Tests/` tests registration, path resolution, Azure/container target resolution, dependent-resource discovery, and stop/restart behaviour.
 - `samples/BacpacSample.AppHost/` and `samples/BacpacSample.ApiService/` demonstrate SQL Server and Azure SQL container restores.
 
 The public extension methods add a destructive Aspire resource command to a database resource. The command uses:
@@ -74,10 +74,10 @@ For Azure SQL, `ResolveTargets` distinguishes provisioned Azure SQL from `RunAsC
 - Tests use xUnit v3 with `Fact` and `Theory`; `TestContext.Current.CancellationToken` is used by async tests that support cancellation.
 - Aspire application models are commonly constructed with `DistributedApplication.CreateBuilder()`, and commands are inspected through `ResourceCommandAnnotation`.
 - For Azure container tests, build the distributed application before resolving resources because Azure SQL container resources and inner SQL Server resources are represented separately.
-- Preserve coverage for destructive behavior, sibling-database exclusion, cancellation/timeout compensation, and restart-after-failure when changing restore or dependent-resource code.
+- Preserve coverage for destructive behaviour, sibling-database exclusion, cancellation/timeout compensation, and restart-after-failure when changing restore or dependent-resource code.
 
-## Versioning and release behavior
+## Versioning and release behaviour
 
-- Release Drafter in `.github/release-drafter.yml` derives the release and package version from merged PR titles: a breaking `!` increments major, `feat` increments minor, and all other or unrecognized titles increment patch. The highest increment among PRs since the latest published release wins; with no PRs, the fallback is patch. Labels, PR bodies, and direct commit messages do not drive version selection.
+- Release Drafter in `.github/release-drafter.yml` derives the release and package version from merged PR titles and labels. A breaking conventional title selects major; a `feat` title or `feature`/`enhancement` label selects minor; `fix`/`chore`/`docs`/`refactor`/`perf`/`test`/`ci`/`build`/`style` titles or `fix`/`bugfix`/`bug`/`chore` labels select patch. The highest matching increment across PRs since the latest published release wins; unmatched changes fall back to patch. PR bodies and direct commit messages do not drive version selection. The PR check requires a non-fallback title or label match.
 - On `main`, `.github/workflows/build.yml` resolves the version without updating the draft, then builds, tests, and packs that commit. After success it checks the draft and replaces its package and symbol assets. Wait for this workflow to finish before publishing the GitHub release manually.
 - `.github/workflows/publish.yml` publishes the attached assets to NuGet.org after checking package ID, version, and source commit against the release tag. Do not rebuild during publication.
